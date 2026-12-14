@@ -1,0 +1,79 @@
+.admin { max-width: 1040px; padding-block: 38px 90px; }
+.admin h1 { font-size: clamp(1.65rem, 4vw, 2.25rem); letter-spacing: -.055em; }
+.admin h1 small { font-size: .55em; color: var(--blue); }
+.admin h2 { font-size: 1.13rem; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.admin-nav, .admin-row, .filters, .tools, .link-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.admin-nav { border-bottom: 1px solid var(--line); gap: 26px; margin-bottom: 36px; }
+.admin-nav a { color: var(--muted); padding-bottom: 14px; font-size: .94rem; font-weight: 640; border-bottom: 2px solid transparent; }
+.admin-nav [aria-current] { color: var(--blue); border-color: currentColor; }
+.admin-row { justify-content: space-between; margin-bottom: 24px; }
+.tools, .admin button, .admin .upload { font-size: .87rem; font-weight: 620; }
+.logged-in button, .tools button:not(.primary-button), .admin button:not(.primary-button) {
+  padding: 5px 0; color: var(--muted); border: 0; background: transparent; font-weight: 620; font-size: .86rem;
+}
+.tools a:not(.primary-button), .tools button:not(.primary-button) { color: var(--muted); }
+.tools a:not(.primary-button):hover, .admin button:not(.primary-button):hover, .logged-in button:hover, .post-row h2 a:hover { color: var(--blue); }
+.tools button.danger:hover { color: #b42634; }
+.author-tools { justify-content: end; }
+.admin .primary-button { border: 0; justify-content: center; }
+.admin fieldset { border: 0; min-width: 0; padding: 0; margin: 0; }
+.admin .panel {
+  min-width: 0; padding: clamp(18px, 3vw, 30px); display: flex; flex-direction: column; gap: 20px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+}
+.admin .login { width: min(100%, 408px); margin: 5vh auto; padding: clamp(22px, 4vw, 40px); box-shadow: 0 18px 65px #1f3f7f0a; }
+.login .eyebrow { color: var(--blue); font-weight: 760; font-size: .88rem; margin-bottom: -12px; }
+.login a { color: var(--muted); text-align: center; font-size: .85rem; }
+.admin.relogin { width: min(92vw, 408px); padding: 0; border: 0; border-radius: 18px; }
+.relogin::backdrop { background: #17203970; }
+.relogin .login { margin: 0; }
+.admin label { display: grid; min-width: 0; gap: 8px; font-size: .88rem; font-weight: 650; }
+.admin input:not([type=file]), .admin select, .admin textarea {
+  padding: 12px; min-width: 0; width: 100%; border: 1px solid #d8dfed; background: var(--paper);
+  border-radius: 9px; color: var(--ink); font-size: .96rem; font-weight: 420; line-height: 1.55;
+}
+.admin textarea { resize: vertical; }
+.admin input[readonly] { color: var(--muted); }
+.admin :is(p, small) { font-size: .85rem; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
+.admin p:is([role=alert], [role=status]) { padding: 12px 16px; border-radius: 9px; background: var(--blue-tint); margin-block: 10px; }
+.admin p[role=alert] { color: #ac263c; background: #fff1ef; }
+.filters { gap: 5px; margin-bottom: 16px; }
+.filters a, .badge, .admin .tags button:not(.primary-button) { border-radius: 20px; padding: 7px 13px; font-size: .86rem; font-weight: 620; color: var(--muted); }
+.filters a:hover, .badge.PUBLISHED, .admin .tags button:not(.primary-button) { background: var(--blue-tint); color: var(--blue); }
+.filters [aria-current] { background: var(--ink); color: white; }
+.badge { background: #edf0f5; padding: 4px 9px; font-size: .74rem; }
+.badge.UNLISTED { background: #fff2dc; color: #81511b; }
+.post-row { padding-block: 23px; border-top: 1px solid var(--line); margin: 0; }
+.post-row h2 { margin-top: 9px; }
+.post-row > div:first-child { min-width: 0; flex: 1 1 260px; }
+.empty { text-align: center; }
+.editor-grid, .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
+.settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.link-row { gap: 8px; display: grid; grid-template-columns: 1fr 2fr auto; }
+.admin .writing { gap: 12px; }
+.admin .writing :is(input:not([type=file]), textarea) { border: 0; padding: 4px; border-radius: 3px; }
+.admin .writing .write-title:not([type=file]) { font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 770; letter-spacing: -.045em; }
+.admin .writing textarea { line-height: 1.85; }
+.writing .toolbar { padding: 10px 4px; border-block: 1px solid var(--line); }
+.writing .preview-toggle { margin-left: auto; }
+.writing .prose { margin: 0; min-height: 360px; }
+.admin .upload { display: inline-flex; padding-block: 5px; cursor: pointer; color: var(--blue); }
+.upload:focus-within { outline: 2px solid var(--blue); outline-offset: 3px; }
+.image-field img { max-height: 160px; border-radius: 10px; margin-block: 12px; }
+.settings-grid .panel:last-child .image-field img { width: 88px; height: 88px; object-fit: cover; border-radius: 50%; }
+.tags { gap: 6px; margin-top: 10px; }
+@media (max-width: 800px) {
+  .editor-grid, .settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin { padding-block: 24px 48px; }
+  .admin-nav { margin-bottom: 22px; }
+  .admin .writing textarea { height: 48vh; }
+  .logged-in .header-inner { flex-wrap: wrap; padding-block: 14px; gap: 8px; }
+  .logged-in .header-inner nav { flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  .logged-in nav a { padding-block: 6px; }
+}
+@media (max-width: 560px) {
+  .logged-in .header-inner nav { width: 100%; }
+  .admin .primary-button { padding: 10px 12px; }
+  .admin-row { gap: 10px; }
+  .filters a { padding-inline: 10px; }
+}

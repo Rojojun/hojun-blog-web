@@ -1,13 +1,42 @@
-import type { ReactNode } from "react";
-import { SiteHeader } from "./SiteHeader";
+import { useEffect, useState, type ReactNode } from 'react'
+import { ApiError, mediaUrl } from '../../api/client'
+import { getProfile } from '../../api/posts'
+import type { Profile } from '../../model/Posts'
+import { defaultSiteName, ProfileContext } from './profile'
+import { SiteHeader } from './SiteHeader'
 
-type AppLayoutProps = { children: ReactNode }
+export default function AppLayout({ children }: { children: ReactNode }) {
+  const [profile, setProfile] = useState<Profile | null>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    getProfile(controller.signal).then(setProfile).catch((error: unknown) => {
+      if (controller.signal.aborted) return
+      if (error instanceof ApiError && error.status === 404) setProfile(null)
+      else setFailed(true)
+    })
+    return () => controller.abort()
+  }, [])
 
-const AppLayout = ({ children }: AppLayoutProps) => (
-  <>
-    <SiteHeader />
-    {children}
-  </>
-)
+  useEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (icon) {
+      icon.removeAttribute('type')
+      icon.href = profile?.logoUrl ? mediaUrl(profile.logoUrl) : '/favicon.svg'
+    }
+  }, [profile?.logoUrl])
 
-export default AppLayout
+  return (
+    <ProfileContext.Provider value={{ profile, failed, setProfile }}>
+      <a className="skip-link" href="#main">본문으로</a>
+      <SiteHeader />
+      {children}
+      <footer className="site-footer">
+        <div className="container footer-inner">
+          <a className="footer-name" href="/">{profile?.siteName || defaultSiteName}</a>
+          <a href="#main">맨 위로 <span aria-hidden="true">↑</span></a>
+        </div>
+      </footer>
+    </ProfileContext.Provider>
+  )
+}
