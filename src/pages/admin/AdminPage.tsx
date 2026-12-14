@@ -1,3 +1,4 @@
+import { Skills } from './Skills'
 import { defaultSiteName, usePageTitle, useProfile } from '../../components/layout/profile'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { adminApi, deletePost, login, message, onExpired, signedIn, statuses, type AdminPage as Page, type AdminPost } from '../../api/admin'
@@ -113,15 +114,17 @@ export function SessionDialog() {
 export function AdminPage({ path }: { path: string }) {
   const [authenticated] = useState(signedIn)
   const id = /^\/admin\/posts\/(\d+)\/edit$/.exec(path)?.[1]
+  const skills = path === '/admin/skills'
   const settings = path === '/admin/settings'
   usePageTitle('블로그 관리')
   return <main className="container admin" id="main">
     {!authenticated ? <Login /> : <>
       <nav className="admin-nav" aria-label="관리 메뉴">
-        <a href="/admin/posts" aria-current={!settings ? 'page' : undefined}>글 관리</a>
+        <a href="/admin/posts" aria-current={!settings && !skills ? 'page' : undefined}>글 관리</a>
         <a href="/admin/settings" aria-current={settings ? 'page' : undefined}>블로그 설정</a>
+        <a href="/admin/skills" aria-current={skills ? 'page' : undefined}>스킬 도감</a>
       </nav>
-      {settings ? <Settings /> : path === '/admin/write' || id ? <Editor id={id} /> : <PostManager />}
+      {skills ? <Skills /> : settings ? <Settings /> : path === '/admin/write' || id ? <Editor id={id} /> : <PostManager />}
     </>}
   </main>
 }

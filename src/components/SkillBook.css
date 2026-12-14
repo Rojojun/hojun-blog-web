@@ -20,8 +20,15 @@
 .skill-detail meter::-webkit-meter-optimum-value { background: var(--blue); border-radius: 10px; }
 .skill-detail meter::-moz-meter-bar { background: var(--blue); }
 .skill-heading, .camera-controls, .fallback { display: flex; align-items: center; gap: 8px; }
-.skill-heading { justify-content: space-between; }
-.skill-heading select, .camera-controls button, .fallback button {
+.skill-heading { flex-wrap: wrap; margin-bottom: 14px; justify-content: space-between; }
+.skill-heading .skill-filters { margin: 0; }
+.skill-picker { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.skill-picker select { max-width: 100%; }
+.skill-detail { overflow-wrap: anywhere; overflow-y: auto; max-height: 92%; }
+.skill-detail dd { flex: none; margin-left: 8px; }
+.skill-detail meter { min-width: 0; flex: 1; }
+.bot-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+.skill-picker select, .camera-controls button, .fallback button {
   border: 1px solid #d9e2f4;
   border-radius: 10px;
   color: #334566;

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { skills } from '../model/skills'
+import type { Skill, SkillBookData } from '../model/skills'
+import { api } from '../api/client'
 import type { createWorld } from './skillWorld'
 import './SkillBook.css'
 
-const groups = ['전체', ...new Set(skills.map((skill) => skill.group))]
+const pageSize = 15
 type World = ReturnType<typeof createWorld>
 
-function useWorld() {
+function useWorld(skills: Skill[]) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [world, setWorld] = useState<World>()
   const [selected, select] = useState(-1)
@@ -16,27 +17,66 @@ function useWorld() {
     let instance: World | undefined
     import('./skillWorld').then(({ createWorld }) => {
       if (disposed || !canvas.current) return
-      instance = createWorld(canvas.current, select)
+      instance = createWorld(canvas.current, skills, select)
       setWorld(instance)
     }).catch(() => { if (!disposed) setFailed(true) })
     return () => {
       disposed = true
       instance?.dispose()
     }
-  }, [])
+  }, [skills])
   return { canvas, world, selected, select, failed }
 }
 
 export function SkillBook() {
-  const { canvas, world, selected, select, failed } = useWorld()
-  const [group, setGroup] = useState('전체')
+  const [items, setItems] = useState<Skill[]>()
+  const [failed, setFailed] = useState(false)
+  const [group, setGroup] = useState('')
+  const [page, setPage] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    api<SkillBookData>('/skills', { signal: controller.signal })
+      .then(data => setItems(data.skills))
+      .catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [])
+
+  if (failed) return <p id="skills" role="alert">스킬 도감을 불러오지 못했습니다. <a href="/about#skills">다시 시도</a></p>
+  if (!items) return <p id="skills" role="status">스킬 도감을 불러오는 중입니다.</p>
+  if (!items.length) return null
+  const groups = ['', ...new Set(items.map(item => item.group))]
+  const filtered = group ? items.filter(item => item.group === group) : items
+  const pages = Math.ceil(filtered.length / pageSize)
+  return <section className="skill-book" id="skills" aria-labelledby="skill-title">
+    <div className="skill-heading">
+      <h2 id="skill-title">스킬 도감</h2>
+      <div className="skill-filters" role="group" aria-label="기술 분야">
+        {groups.map(label => (
+          <button type="button" key={label} aria-pressed={group === label} onClick={() => {
+            setGroup(label)
+            setPage(0)
+          }}>{label || '전체'}</button>
+        ))}
+      </div>
+    </div>
+    <Meadow key={group + ':' + page} skills={filtered.slice(page * pageSize, (page + 1) * pageSize)} />
+    {pages > 1 && <nav className="pagination" aria-label="스킬 도감 페이지">
+      <button disabled={!page} onClick={() => setPage(page - 1)}>← 이전</button>
+      <span>{page + 1} / {pages}</span>
+      <button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>다음 →</button>
+    </nav>}
+  </section>
+}
+
+function Meadow({ skills }: { skills: Skill[] }) {
+  const { canvas, world, selected, select, failed } = useWorld(skills)
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const skill = skills[selected]
   const close = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    world?.update(group, selected, paused)
-  }, [world, group, selected, paused])
+    world?.update(selected, paused)
+  }, [world, selected, paused])
 
   useEffect(() => {
     if (selected >= 0) close.current?.focus({ preventScroll: true })
@@ -49,23 +89,12 @@ export function SkillBook() {
   }
 
   return (
-    <section className="skill-book" id="skills" aria-labelledby="skill-title"
-      onKeyDown={(event) => { if (event.key === 'Escape' && skill) back() }}>
-      <div className="skill-heading">
-        <h2 id="skill-title">스킬 도감</h2>
+    <div onKeyDown={(event) => { if (event.key === 'Escape' && skill) back() }}>
+      <div className="skill-picker">
         <select aria-label="기술 선택" value={selected} onChange={(event) => select(Number(event.target.value))}>
           <option value={-1}>전체 보기</option>
-          {skills.map((item, index) => (group === '전체' || item.group === group) &&
-            <option key={item.name} value={index}>{item.name}</option>)}
+          {skills.map((item, index) => <option key={item.id} value={index}>{item.name}</option>)}
         </select>
-      </div>
-      <div className="skill-filters" role="group" aria-label="기술 분야">
-        {groups.map((label) => (
-          <button type="button" key={label} aria-pressed={group === label} onClick={() => {
-            select(-1)
-            setGroup(label)
-          }}>{label}</button>
-        ))}
       </div>
       <div className={`habitat${skill ? ' focused' : ''}`}>
         <div className="stage" hidden={failed}>
@@ -77,7 +106,7 @@ export function SkillBook() {
               }
             }} />
           {skills.map((item, index) => (
-            <button hidden key={item.name} data-bot={index} className="bot-name" onClick={() => select(index)}>{item.name}</button>
+            <button hidden key={item.id} data-bot={index} className="bot-name" onClick={() => select(index)}>{item.name}</button>
           ))}
           {!world && <p role="status">캐릭터를 불러오는 중입니다.</p>}
           <div className="camera-controls">
@@ -88,8 +117,8 @@ export function SkillBook() {
           </div>
         </div>
         {failed && <div className="fallback">
-          {skills.map((item, index) => (group === '전체' || group === item.group) &&
-            <button key={item.name} onClick={() => select(index)}>{item.name}</button>)}
+          {skills.map((item, index) =>
+            <button key={item.id} onClick={() => select(index)}>{item.name}</button>)}
         </div>}
         {skill && <article className="skill-detail" aria-live="polite">
           <button ref={close} className="close-detail" type="button" aria-label="상세 닫기" onClick={back}>×</button>
@@ -97,16 +126,16 @@ export function SkillBook() {
           <h3>{skill.name}</h3>
           <p>{skill.focus}</p>
           <dl>
-            {Object.entries(skill.stats).map(([label, value]) => (
+            {skill.stats.map(({ label, value }) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd><meter min="0" max="5" value={value} aria-label={label} /><b>{value} / 5</b></dd>
+                <dd><meter min="0" max="100" value={value} aria-label={label} /><b>{value}%</b></dd>
               </div>
             ))}
           </dl>
         </article>}
       </div>
       {!failed && <p className="world-hint">{skill ? '드래그해서 다른 각도로 살펴보세요.' : '캐릭터를 누르면 상세 보기 · 캐릭터를 끌면 이동 · 빈 공간을 끌면 회전'}</p>}
-    </section>
+    </div>
   )
 }

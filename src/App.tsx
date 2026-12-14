@@ -19,7 +19,7 @@ export default function App() {
 
   return (
     <AppLayout>
-      {/^\/admin(?:\/(?:login|posts|write|settings|posts\/\d+\/edit))?$/.test(path) ? <AdminPage path={path} /> :
+      {/^\/admin(?:\/(?:login|posts|write|settings|skills|posts\/\d+\/edit))?$/.test(path) ? <AdminPage path={path} /> :
       path === '/' ? <HomePage /> : path === '/about' ? <AboutPage /> : slug ? <ArticlePage slug={slug} /> : (
         <main className="reading page-state" id="main">
           <h1>페이지를 찾을 수 없습니다.</h1>

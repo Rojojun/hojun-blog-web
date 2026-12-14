@@ -1,3 +1,4 @@
+import type { CharacterStyle } from '../model/skills'
 import {
   BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
   SphereGeometry, ExtrudeGeometry, Shape, TubeGeometry, Vector3,
@@ -106,24 +107,7 @@ export function makeBoot(base: BufferGeometry) {
   return boot
 }
 
-const coats: Record<string, number> = {
-  Kotlin: 0x9576f9, Java: 0xf18964, Spring: 0x89ce72, AWS: 0xffbd53,
-  MongoDB: 0x42bc91, MySQL: 0x54b8e7, Codex: 0x427ef4, Claude: 0xff916f,
-  Gemini: 0xb39bf4, TypeScript: 0x568dec, PostgreSQL: 0x7795db, Redis: 0xf16168,
-  Kafka: 0x75779b, Linux: 0x697fa4, Go: 0x53ccde,
-}
-
-const expressions = {
-  Kotlin: 'smug', Java: 'curious', Spring: 'joy', AWS: 'wink', MongoDB: 'calm',
-  MySQL: 'curious', Codex: 'dry', Claude: 'joy', Gemini: 'wink', TypeScript: 'smug',
-  PostgreSQL: 'calm', Redis: 'fierce', Kafka: 'dry', Linux: 'skeptical', Go: 'curious',
-} as const
-
-const dinosaurPlates: Record<string, number> = {
-  Spring: 0xffcf65, Redis: 0xffb871, Go: 0x7888e5,
-}
-
-export function character(name: string, sphere: SphereGeometry, paint: (color: number, fur?: boolean) => MeshStandardMaterial,
+export function character(style: CharacterStyle, sphere: SphereGeometry, paint: (color: number, fur?: boolean) => MeshStandardMaterial,
   fleece: BufferGeometry, fineFleece: BufferGeometry, face: BufferGeometry,
   boot: BufferGeometry, bootFur: BufferGeometry) {
   const model = new Group()
@@ -131,7 +115,8 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
   const feet: Group[] = []
   const arms: Group[] = []
   const palms: Mesh[] = []
-  const color = coats[name]
+  const color = Number.parseInt(style.color.slice(1), 16)
+  const { model: species, accessory, expression: mood } = style
   let ornament: ((time: number) => void) | undefined
 
   function oval(tint: number, x: number, y: number, z: number, w: number, h: number, d: number, fluffy = true) {
@@ -156,9 +141,9 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
     stitch(cream, .022, ...points)
   }
 
-  const wide = ['AWS', 'Spring', 'Go'].includes(name)
+  const wide = species === 'dino' || accessory === 'cloud'
   const headWidth = wide ? .508 : .466
-  const headHeight = name === 'MongoDB' ? .46 : .414
+  const headHeight = species === 'sprout' ? .46 : .414
   const body = oval(color, 0, .55, 0, .37, .41, .318, false)
   const head = oval(color, 0, 1.087, .016, headWidth, headHeight, .404, false)
   body.add(new Mesh(fleece, paint(color, true)))
@@ -167,11 +152,10 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
   mask.position.set(0, 1.103, .333)
   mask.scale.set(headWidth * .727, .242, .126)
   model.add(mask)
-  const mood = expressions[name as keyof typeof expressions] ?? 'calm'
   const smug = mood === 'smug'
   const dry = mood === 'dry' || mood === 'skeptical'
   const fierce = mood === 'fierce'
-  const plate = dinosaurPlates[name]
+  const plate = species === 'dino' ? (accessory === 'wings' ? 0x7888e5 : 0xffc364) : null
   const features = new Group()
   features.position.y = mask.position.y
   model.add(features)
@@ -227,7 +211,7 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
     const width = fierce ? .053 : .073
     features.attach(oval(ink, 0, 1.034, .455, width, .041, .012, false))
     features.attach(oval(0xf48885, 0, 1.014, .465, width * .62, .016, .006, false))
-  } else if (mood === 'curious' && name !== 'Go') {
+  } else if (mood === 'curious' && species !== 'dino') {
     features.attach(oval(ink, 0, 1.039, .458, .025, .03, .009, false))
   } else if (dry) {
     features.attach(stitch(ink, .009, [-.055, 1.036, .456], [0, 1.04, .459], [.055, 1.033, .456]))
@@ -262,16 +246,39 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
     model.add(tail)
   }
 
-  switch (name) {
-    case 'Kotlin':
-      for (const s of sides) {
-        oval(s < 0 ? 0xfe9a8f : 0xb080ff, s * .259, 1.454, -.02, .115, .229, .115).rotation.z = -s * .395
-      }
+  for (const side of sides) {
+    if (species === 'rabbit') {
+      oval(side < 0 ? 0xfe9a8f : color, side * .259, 1.454, -.02, .115, .229, .115).rotation.z = -side * .395
+    } else if (species === 'bear') {
+      oval(color, side * .385, 1.33, -.02, .147, .15, .126)
+      oval(cream, side * .399, 1.354, .079, .078, .081, .026, false)
+    } else if (species === 'cat') {
+      oval(color, side * .342, 1.384, 0, .115, .166, .127).rotation.z = -side * .67
+      for (const y of [1.032, 1.075]) stitch(ink, .005, [side * .253, y, .421], [side * .371, y - .01, .369])
+    } else if (species === 'elephant') {
+      oval(color, side * .431, 1.117, -.059, .201, .25, .123)
+    } else if (species === 'dolphin') {
+      oval(color, side * .13, .398, -.4, .218, .082, .12).rotation.z = side * .68
+    } else if (species === 'penguin') {
+      oval(cream, side * .26, .503, .205, .064, .162, .056).rotation.z = side * .2
+    } else if (species === 'chick') {
+      oval(0xffbb53, side * .48, .586, .102, .093, .143, .096).rotation.z = side * .52
+    } else if (species === 'sprout') {
+      oval(0x71be58, side * .183, 1.468, -.05, .195, .075, .077).rotation.z = side * .52
+    }
+  }
+  if (species === 'dolphin') oval(color, 0, 1.483, -.1, .075, .209, .167).rotation.x = -.64
+  if (species === 'chick' || species === 'penguin') {
+    features.attach(oval(0xffb03a, 0, 1.082, .463, .05, .023, .048, false))
+    if (species === 'chick') oval(color, -.055, 1.506, -.02, .072, .144, .088).rotation.z = .54
+  }
+
+  switch (accessory) {
+    case 'initial':
       emblem([-.094, -.106], [-.094, .104])
       emblem([.094, .105], [-.027, 0], [.096, -.102])
       break
-    case 'Java': {
-      for (const s of sides) oval(0xcb6b4f, s * .385, 1.33, -.02, .147, .15, .126)
+    case 'coffee': {
       oval(0xffd5ac, 0, 1.483, 0, .126, .093, .114)
       const curl = stitch(cream, .024, [0, 1.511, 0], [-.065, 1.612, 0], [.017, 1.702, 0], [0, 1.773, 0])
       ornament = (time) => { curl.position.x = .024 * Math.sin(time * 2.3) }
@@ -279,37 +286,35 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
       emblem([.098, .042], [.155, .029], [.078, -.034])
       break
     }
-    case 'Spring': {
+    case 'leaves': {
       const leaf = oval(0x4aae58, .137, 1.59, 0, .212, .082, .085)
       oval(0xaae666, -.126, 1.56, 0, .168, .083, .095).rotation.z = -.53
       ornament = (time) => { leaf.rotation.z = .58 + .14 * Math.sin(time * 2) }
       emblem([-.094, -.102], [-.08, .052], [.107, .127], [.065, -.043], [-.094, -.102])
       break
     }
-    case 'AWS':
+    case 'cloud':
       for (const s of sides) oval(cream, s * .217, 1.436, -.066, .161, .143, .161)
       oval(cream, 0, 1.5, -.077, .185, .168, .182)
       emblem([-.146, .014], [0, -.056], [.146, .014])
       emblem([.084, .048], [.15, .027], [.144, -.039])
       break
-    case 'MongoDB':
+    case 'leaf':
       oval(0x189465, 0, 1.553, -.047, .114, .235, .089).rotation.z = -.3
       emblem([0, -.137], [-.09, 0], [0, .137], [.09, 0], [0, -.137])
       emblem([0, -.127], [0, .043])
       break
-    case 'MySQL':
-      oval(0x2c9bda, 0, 1.483, -.1, .075, .209, .167).rotation.x = -.64
-      for (const s of sides) oval(color, s * .13, .398, -.4, .218, .082, .12).rotation.z = s * .68
+    case 'wave':
       emblem([-.149, -.028], [-.05, .043], [.053, -.043], [.146, .027])
       break
-    case 'Codex':
+    case 'headset':
       for (const s of sides) {
         oval(0x88d9ff, s * .445, 1.083, 0, .104, .176, .155)
         emblem([s * .084, .088], [s * .158, 0], [s * .084, -.088])
       }
       emblem([-.037, -.11], [.037, .11])
       break
-    case 'Claude':
+    case 'sun':
       for (let i = -3; i <= 3; i++) {
         const a = i * .47
         oval(0xf97852, Math.sin(a) * .457, 1.087 + Math.cos(a) * .42, -.134, .093, .172, .11).rotation.z = -a
@@ -320,7 +325,7 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
         emblem([-x, -y], [x, y])
       }
       break
-    case 'Gemini': {
+    case 'star': {
       const star = new Shape()
       star.moveTo(0, .177)
       star.quadraticCurveTo(.022, .022, .177, 0)
@@ -337,35 +342,33 @@ export function character(name: string, sphere: SphereGeometry, paint: (color: n
         [-.045, -.045], [-.13, 0], [-.046, .045], [0, .127])
       break
     }
-    case 'TypeScript':
+    case 'bracket':
       for (const s of sides) {
-        oval(color, s * .342, 1.384, 0, .115, .154, .127).rotation.z = -s * .67
         emblem([s * .07, .107], [s * .131, .097], [s * .131, -.097], [s * .07, -.107])
       }
       break
-    case 'PostgreSQL':
-      for (const s of sides) oval(0x91aaf1, s * .431, 1.117, -.059, .201, .25, .123)
+    case 'trunk':
       emblem([-.134, -.033], [-.122, .085], [0, .109], [.12, .081], [.134, -.03], [.037, -.022], [.025, -.127], [-.05, -.099])
       break
-    case 'Redis':
+    case 'stack':
       for (let i = 0; i < 3; i++) {
         oval(i === 1 ? 0xff9a8e : color, 0, 1.457 + .075 * i, -.066, .246 - i * .042, .072, .186 - i * .029)
         emblem([-.125, .117 - i * .078], [0, .048 - i * .078], [.125, .117 - i * .078])
       }
       break
-    case 'Kafka':
+    case 'antenna':
       for (const s of sides) {
         stitch(color, .029, [s * .147, 1.405, 0], [s * .28, 1.583, 0])
         oval(0xadb8f0, s * .295, 1.605, 0, .086, .086, .086)
         emblem([s * .109, .098], [0, 0], [s * .109, -.098])
       }
       break
-    case 'Linux':
+    case 'terminal':
       oval(0xffcc60, .091, 1.486, -.049, .074, .137, .075).rotation.z = -.64
       emblem([-.136, .077], [-.042, 0], [-.136, -.077])
       emblem([.008, -.076], [.126, -.076])
       break
-    case 'Go':
+    case 'wings':
       for (const s of sides) {
         oval(0xa6f3ff, s * .511, 1.187, -.04, .172, .076, .099).rotation.z = s * .56
         oval(0x8de6fa, s * .499, 1.077, -.04, .142, .065, .083)

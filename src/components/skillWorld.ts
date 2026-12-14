@@ -5,7 +5,7 @@ import {
 } from 'three'
 import { shadowPatch } from './characterShadows'
 import { character, makeBoot, makeFace, makeFleece } from './skillCharacters'
-import { skills } from '../model/skills'
+import type { Skill } from '../model/skills'
 import { createMeadow, roamingRadius } from './skillMeadow'
 
 const clamp = MathUtils.clamp
@@ -18,7 +18,7 @@ function turnToward(current: number, target: number, limit: number) {
   return current + clamp(delta, -limit, limit)
 }
 
-export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) => void) {
+export function createWorld(canvas: HTMLCanvasElement, skills: Skill[], choose: (index: number) => void) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new Scene()
   const camera = new OrthographicCamera(-1, 1, 1, -1, .1, 100)
@@ -67,7 +67,7 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
 
   const cast = skills.map((skill, index) => {
     const root = new Group()
-    const { model, animate, blockers } = character(skill.name, sphere, paint, fleece, fineFleece, face, boot, bootFur)
+    const { model, animate, blockers } = character(skill.character, sphere, paint, fleece, fineFleece, face, boot, bootFur)
     scene.add(root)
     root.add(model)
     const shadow = new Mesh(disc, shade)
@@ -78,9 +78,11 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
     const trace = shadowPatch(light.position, blockers.length, 4.6, 3.9)
     trace.mesh.position.set(.68, .006, .35)
     root.add(trace.mesh)
-    const inner = index < 5
-    const angle = inner ? index * Math.PI * .4 : (index - 5) * Math.PI * .2 + .29
-    const radius = inner ? 2.04 : 4.78 + .23 * Math.sin(index * 3.7)
+    const innerCount = skills.length <= 6 ? skills.length : Math.max(2, Math.ceil(skills.length / 3))
+    const inner = index < innerCount
+    const angle = inner ? index * Math.PI * 2 / innerCount
+      : (index - innerCount) * Math.PI * 2 / (skills.length - innerCount) + .29
+    const radius = skills.length === 1 ? 0 : inner ? 2.04 : 4.78 + .23 * Math.sin(index * 3.7)
     root.position.set(Math.sin(angle) * radius, 0, Math.cos(angle) * radius)
     const label = canvas.parentElement?.querySelector<HTMLElement>(`[data-bot="${index}"]`)
     const hits: Object3D[] = []
@@ -90,9 +92,9 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
     model.rotation.order = 'YXZ'
     model.rotation.y = -.1 + .23 * Math.sin(index)
     return {
-      skill, root, model, animate, blockers, trace, shadow, hits, label,
+      root, model, animate, blockers, trace, shadow, hits, label,
       facing: model.rotation.y, destination: root.position.clone(), next: index * .33,
-      phase: 0, gait: 0, visible: true,
+      phase: 0, gait: 0,
     }
   })
 
@@ -160,7 +162,7 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
     if (!paused) clock += dt
     updateCamera(dt)
     const occupied: { x: number; y: number }[] = []
-    const heads = cast.filter((actor) => actor.visible).map(({ root }) => {
+    const heads = cast.map(({ root }) => {
       projected.copy(root.position)
       projected.y = 1.12
       projected.project(camera)
@@ -169,8 +171,7 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
     const headRadius = .52 * width / (2 * camera.right)
     cast.forEach((actor, index) => {
       const { root, model, destination, label } = actor
-      root.visible = actor.visible
-      if (!root.visible) return
+      root.visible = true
       if (selected >= 0 && selected !== index) {
         root.visible = false
         return
@@ -195,7 +196,7 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
         if (Math.cos(heading - turn) > .99999) {
           const travel = Math.min(distance, dt * walkSpeed)
           const next = root.position.clone().lerp(destination, travel / distance)
-          const blocked = cast.some((other) => other !== actor && other.visible &&
+          const blocked = cast.some((other) => other !== actor &&
             other.root.position.distanceTo(next) < 1.68 &&
             other.root.position.distanceTo(next) < other.root.position.distanceTo(root.position))
           if (blocked) {
@@ -290,7 +291,7 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
     }
     const actor = cast[drag.index]
     const next = ground(event).add(offset).clampLength(0, roamingRadius)
-    if (cast.some((other) => other !== actor && other.visible && other.root.position.distanceTo(next) < 1.25)) return
+    if (cast.some((other) => other !== actor && other.root.position.distanceTo(next) < 1.25)) return
     actor.root.position.copy(next)
     actor.destination.copy(next)
     actor.next = clock + 7
@@ -320,7 +321,7 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
 
   let overviewPitch = pitch
   return {
-    update(group: string, index: number, stopped: boolean) {
+    update(index: number, stopped: boolean) {
       paused = stopped
       setDetail(index >= 0)
       if (index !== selected) {
@@ -332,7 +333,6 @@ export function createWorld(canvas: HTMLCanvasElement, choose: (index: number) =
         } else pitch = overviewPitch
       }
       for (const actor of cast) {
-        actor.visible = group === '전체' || actor.skill.group === group
         if (actor.label) actor.label.hidden = true
       }
     },
