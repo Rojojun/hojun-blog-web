@@ -76,8 +76,8 @@ export function Editor({ id }: { id?: string }) {
       setError('제목과 본문이 모두 필요합니다.')
       return
     }
-    if (content.length > 5000) {
-      setError('본문은 이미지 주소와 마크다운을 포함해 5,000자까지 발행할 수 있습니다.')
+    if (content.length > 10000) {
+      setError('본문은 이미지 주소와 마크다운을 포함해 10,000자까지 발행할 수 있습니다.')
       return
     }
     const names = pendingTags()
@@ -131,7 +131,7 @@ export function Editor({ id }: { id?: string }) {
         </div>
         {preview ? <div className="prose"><PostContent content={content} /></div> :
           <textarea ref={body} aria-label="본문" value={content} rows={18} onChange={e => setContent(e.target.value)} placeholder="마크다운으로 이야기를 시작하세요." readOnly={draft} />}
-        <small aria-live="polite">{content.length.toLocaleString()} / 5,000자{content.length > 5000 && ' · 본문 길이를 줄여 주세요.'}</small>
+        <small aria-live="polite">{content.length.toLocaleString()} / 10,000자{content.length > 10000 && ' · 본문 길이를 줄여 주세요.'}</small>
       </section>
       <aside className="panel publish">
         <h2>발행 설정</h2>
