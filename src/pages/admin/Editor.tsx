@@ -21,11 +21,13 @@ export function Editor({ id }: { id?: string }) {
   const [tagError, setTagError] = useState(false)
   const body = useRef<HTMLTextAreaElement>(null)
   const dirty = useRef(false)
+  const saved = useRef(false)
+  const [savedAt, setSavedAt] = useState<Date>()
   const draft = original?.status === 'DRAFT'
   const editing = Boolean(original && !draft)
 
   useEffect(() => {
-    if (!id) return
+    if (!id || saved.current) return
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
@@ -70,6 +72,36 @@ export function Editor({ id }: { id?: string }) {
     return Array.from(new Set([...tags, tag.trim()].filter(Boolean)))
   }
 
+  function fields() {
+    return { title, subtitle: subtitle || null, content, coverImageUrl: cover || null, ...(tagError ? {} : { tags: pendingTags() }) }
+  }
+
+  async function storeDraft() {
+    const post = await adminApi<AdminPost>(original ? `/admin/posts/${original.id}/draft` : '/admin/posts/drafts',
+      jsonBody(original ? 'PUT' : 'POST', fields()))
+    saved.current = true
+    dirty.current = false
+    // 새로고침하거나 다시 저장해도 같은 초안을 이어 쓰도록 주소를 바꾼다.
+    if (!original) history.replaceState(null, '', `/admin/posts/${post.id}/edit`)
+    if (post.tags) setTags(post.tags)
+    setTag('')
+    setOriginal(post)
+    setSavedAt(new Date())
+    return post
+  }
+
+  async function saveDraft() {
+    if (!title.trim() && !content.trim()) {
+      setError('제목이나 본문을 입력한 뒤 임시저장해 주세요.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try { await storeDraft() }
+    catch (e) { setError(message(e)) }
+    finally { setBusy(false) }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault()
     if (!title.trim() || !content.trim()) {
@@ -80,20 +112,18 @@ export function Editor({ id }: { id?: string }) {
       setError('본문은 이미지 주소와 마크다운을 포함해 10,000자까지 발행할 수 있습니다.')
       return
     }
-    const names = pendingTags()
-    const fields = { title, subtitle: subtitle || null, content, coverImageUrl: cover || null }
-    const labels = tagError || (draft && !names.length) ? {} : { tags: names }
-    const publication = { slug: slug.trim() || null, ...labels }
+    const publication = { slug: slug.trim() || null }
     setBusy(true)
     setError('')
     try {
       let post: AdminPost
       if (draft) {
-        post = await adminApi(`/admin/posts/${id}/publish`, jsonBody('POST', { ...publication, visibility }))
+        const { id: draftId } = await storeDraft()
+        post = await adminApi(`/admin/posts/${draftId}/publish`, jsonBody('POST', { ...publication, visibility }))
       } else if (editing) {
-        post = await adminApi('/admin/posts/' + id, jsonBody('PUT', { ...fields, ...labels }))
+        post = await adminApi('/admin/posts/' + id, jsonBody('PUT', fields()))
       } else {
-        post = await adminApi('/admin/posts', jsonBody('POST', { ...fields, ...publication }))
+        post = await adminApi('/admin/posts', jsonBody('POST', { ...fields(), ...publication }))
       }
       dirty.current = false
       location.replace(post.slug ? '/posts/' + encodeURIComponent(post.slug) : '/admin/posts')
@@ -108,19 +138,21 @@ export function Editor({ id }: { id?: string }) {
       }
     }}>
     <div className="admin-row">
-      <h1>{draft ? '초안 발행' : editing ? '글 수정' : '새 글 쓰기'}</h1>
+      <h1>{draft ? '초안 쓰기' : editing ? '글 수정' : '새 글 쓰기'}</h1>
       <div className="tools">
+        {savedAt && <small role="status">{savedAt.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}에 임시저장됨</small>}
         <a href="/admin/posts">목록</a>
+        {!editing && <button type="button" disabled={busy || uploading} onClick={() => void saveDraft()}>임시저장</button>}
         <button className="primary-button" disabled={busy || uploading}>{busy ? '저장 중…' : editing ? '수정 저장' : visibility === 'UNLISTED' ? '링크 공개로 발행' : '공개 발행'}</button>
       </div>
     </div>
     {error && <p role="alert">{error}</p>}
     <fieldset disabled={busy || uploading} className="editor-grid">
       <section className="panel writing">
-        <input className="write-title" aria-label="제목" value={title} maxLength={100} onChange={e => setTitle(e.target.value)} placeholder="제목을 입력하세요" readOnly={draft} />
-        <input aria-label="부제목" value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder="부제목 (선택)" readOnly={draft} />
+        <input className="write-title" aria-label="제목" value={title} maxLength={100} onChange={e => setTitle(e.target.value)} placeholder="제목을 입력하세요" />
+        <input aria-label="부제목" value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder="부제목 (선택)" />
         <div className="toolbar tools">
-          {!preview && !draft && <>
+          {!preview && <>
             <button type="button" aria-label="소제목" onClick={() => insert('## ', '', '소제목')}>H2</button>
             <button type="button" aria-label="굵게" onClick={() => insert('**', '**', '강조')}><b>B</b></button>
             <button type="button" aria-label="코드 블록" onClick={() => insert('\n```\n', '\n```\n', 'code')}>{'</>'}</button>
@@ -130,13 +162,13 @@ export function Editor({ id }: { id?: string }) {
           <button type="button" className="preview-toggle" onClick={() => setPreview(!preview)}>{preview ? '마크다운' : '미리보기'}</button>
         </div>
         {preview ? <div className="prose"><PostContent content={content} /></div> :
-          <textarea ref={body} aria-label="본문" value={content} rows={18} onChange={e => setContent(e.target.value)} placeholder="마크다운으로 이야기를 시작하세요." readOnly={draft} />}
+          <textarea ref={body} aria-label="본문" value={content} rows={18} onChange={e => setContent(e.target.value)} placeholder="마크다운으로 이야기를 시작하세요." />}
         <small aria-live="polite">{content.length.toLocaleString()} / 10,000자{content.length > 10000 && ' · 본문 길이를 줄여 주세요.'}</small>
       </section>
       <aside className="panel publish">
         <h2>발행 설정</h2>
         {draft ? <>
-          <p>저장된 초안을 그대로 발행합니다. 제목과 본문은 발행 후 수정할 수 있어요.</p>
+          <p>발행하면 지금 화면의 내용이 저장되고 공개됩니다. 글 주소와 공개 범위는 임시저장되지 않으니 발행할 때 정해 주세요.</p>
           <label>공개 범위<select value={visibility} onChange={e => setVisibility(e.target.value)}>
             <option value="PUBLISHED">전체 공개</option><option value="UNLISTED">링크가 있는 사람만</option>
           </select></label>
@@ -154,8 +186,7 @@ export function Editor({ id }: { id?: string }) {
             setTags(tags.filter(name => name !== t)); dirty.current = true
           }}>{t} ×</button>)}</div>
         </div>}
-        {draft ? cover && <p>커버 이미지가 등록되어 있습니다.</p> :
-          <ImageField label="커버 이미지" value={cover} onBusy={setUploading} change={url => { setCover(url); dirty.current = true }} />}
+        <ImageField label="커버 이미지" value={cover} onBusy={setUploading} change={url => { setCover(url); dirty.current = true }} />
         <small>JPEG · PNG · GIF · 파일당 최대 10MB</small>
       </aside>
     </fieldset>
