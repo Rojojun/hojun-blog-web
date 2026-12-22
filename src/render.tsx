@@ -3,6 +3,7 @@ import AppLayout from './components/layout/AppLayout'
 import { defaultSiteName } from './components/layout/profile'
 import { AboutPage } from './pages/AboutPage'
 import { ArticlePage } from './pages/ArticlePage'
+import { CookiesPage } from './pages/CookiesPage'
 import { HomePage } from './pages/HomePage'
 import type { InitialData } from './initial'
 
@@ -13,15 +14,17 @@ function json(value: unknown) {
 export function render(template: string, url: URL, data: InitialData) {
   const { profile, page, post } = data
   const about = url.pathname === '/about'
+  const cookies = url.pathname === '/cookies'
   const site = profile?.siteName || defaultSiteName
-  const heading = post?.title || (about ? '소개' : profile?.homeTitle || profile?.name || site)
+  const heading = post?.title || (about ? '소개' : cookies ? '쿠키 안내' : profile?.homeTitle || profile?.name || site)
   const title = heading === site ? site : heading + ' · ' + site
   const summary = post
     ? post.subtitle || post.content.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`~>]/g, '')
+    : cookies ? '이 블로그가 사용하는 쿠키와 방문 통계 수집을 거부하는 방법을 안내합니다.'
     : (about ? profile?.bio : profile?.homeDescription) || profile?.headline
   const description = Array.from((summary || title).replace(/\s+/g, ' ').trim()).slice(0, 160).join('')
   const canonical = url.origin + (post ? '/posts/' + encodeURIComponent(post.slug)
-    : about ? '/about' : page?.page ? '/?page=' + page.page : '/')
+    : about ? '/about' : cookies ? '/cookies' : page?.page ? '/?page=' + page.page : '/')
   const cover = post?.coverImageUrl || profile?.avatarUrl || profile?.logoUrl
   const image = cover && URL.canParse(cover, url) ? new URL(cover, url).href : undefined
   const schema = post?.indexable && {
@@ -45,7 +48,7 @@ export function render(template: string, url: URL, data: InitialData) {
   </>)
   const body = renderToStaticMarkup(
     <AppLayout path={url.pathname} initialProfile={profile}>
-      {post ? <ArticlePage slug={post.slug} initialPost={post} /> : about ? <AboutPage /> :
+      {post ? <ArticlePage slug={post.slug} initialPost={post} /> : about ? <AboutPage /> : cookies ? <CookiesPage /> :
         <HomePage searchParams={url.search} initialPage={page} />}
     </AppLayout>,
   )

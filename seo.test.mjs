@@ -71,10 +71,17 @@ test('공개 페이지의 첫 HTTP 응답과 검색 범위', async t => {
   assert.ok(xml.includes('/posts/' + slug))
   assert.ok(xml.includes('/posts/older'))
   assert.ok(!xml.includes('/posts/link'))
-  for (const path of ['/', '/about', '/?q=hello']) {
-    assert.ok((await (await get(path)).text()).includes("gtag('config','G-TEST123')"))
+  for (const path of ['/', '/about', '/cookies', '/?q=hello']) {
+    const page = await (await get(path)).text()
+    assert.ok(page.includes('<meta name="ga-measurement-id" content="G-TEST123" />'))
+    assert.ok(!page.includes('googletagmanager'))
   }
-  assert.ok(!(await (await get('/admin/write')).text()).includes('googletagmanager'))
+  assert.ok(!(await (await get('/admin/write')).text()).includes('G-TEST123'))
+  const cookies = await get('/cookies')
+  assert.equal(cookies.status, 200)
+  assert.equal(cookies.headers.get('x-robots-tag'), 'noindex')
+  assert.match(await cookies.text(), /<h1>쿠키 안내<\/h1>/)
+  assert.ok(!xml.includes('/cookies'))
   const feed = await get('/rss.xml')
   assert.match(feed.headers.get('content-type'), /application\/rss\+xml/)
   const rss = await feed.text()
