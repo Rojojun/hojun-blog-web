@@ -4,27 +4,6 @@ import { getPosts, getTags } from '../api/posts'
 import { RecentPosts } from '../components/posts/RecentPosts'
 import type { PostPage, Tag } from '../model/Posts'
 
-const query = new URLSearchParams(window.location.search)
-const search = query.get('q') ?? ''
-const tag = query.get('tag') ?? ''
-const year = query.get('year') ?? ''
-const timeline = query.get('view') === 'year'
-const requestedSort = query.get('sort')
-const sort = requestedSort === 'oldest' || (!timeline && requestedSort === 'popular') ? requestedSort : 'latest'
-const requestedPage = Number(query.get('page'))
-const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 0
-
-function postListUrl(overrides: Record<string, string>) {
-  const params = new URLSearchParams({ q: search, tag, year, view: timeline ? 'year' : 'list', sort, ...overrides })
-  if (params.get('view') === 'list') params.delete('view')
-  for (const key of ['q', 'tag', 'year']) {
-    if (!params.get(key)) params.delete(key)
-  }
-  if (params.get('sort') === 'latest') params.delete('sort')
-  if (params.get('page') === '0') params.delete('page')
-  return `/${params.size ? `?${params}` : ''}#posts`
-}
-
 function HeroStack() {
   return (
     <a className="hero-art" href="/about#skills" aria-label="스킬 도감 열기">
@@ -67,14 +46,35 @@ function HeroStack() {
   )
 }
 
-export function HomePage() {
+export function HomePage({ searchParams, initialPage }: { searchParams: string; initialPage?: PostPage }) {
+  const query = new URLSearchParams(searchParams)
+  const search = query.get('q') ?? ''
+  const tag = query.get('tag') ?? ''
+  const year = query.get('year') ?? ''
+  const timeline = query.get('view') === 'year'
+  const requestedSort = query.get('sort')
+  const sort = requestedSort === 'oldest' || (!timeline && requestedSort === 'popular') ? requestedSort : 'latest'
+  const requestedPage = Number(query.get('page'))
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 0
+
+  function postListUrl(overrides: Record<string, string>) {
+    const params = new URLSearchParams({ q: search, tag, year, view: timeline ? 'year' : 'list', sort, ...overrides })
+    if (params.get('view') === 'list') params.delete('view')
+    for (const key of ['q', 'tag', 'year']) {
+      if (!params.get(key)) params.delete(key)
+    }
+    if (params.get('sort') === 'latest') params.delete('sort')
+    if (params.get('page') === '0') params.delete('page')
+    return `/${params.size ? `?${params}` : ''}#posts`
+  }
+
   const { profile } = useProfile()
   const title = profile?.homeTitle ?? profile?.siteName ?? profile?.name ?? defaultSiteName
   usePageTitle(title)
   useEffect(() => {
     if (profile) document.querySelector('meta[name="description"]')?.setAttribute('content', profile.homeDescription ?? profile.headline ?? profile.name)
   }, [profile])
-  const [result, setResult] = useState<PostPage>()
+  const [result, setResult] = useState<PostPage | undefined>(initialPage)
   const [tags, setTags] = useState<Tag[]>([])
   const [failed, setFailed] = useState(false)
 
@@ -84,12 +84,12 @@ export function HomePage() {
     if (year) params.set('year', year)
     if (search) params.set('q', search)
     if (tag) params.set('tag', tag)
-    getPosts(params, controller.signal)
+    if (!initialPage) getPosts(params, controller.signal)
       .then(setResult)
       .catch(() => { if (!controller.signal.aborted) setFailed(true) })
     getTags(controller.signal).then(({ tags }) => setTags(tags)).catch(() => {})
     return () => controller.abort()
-  }, [])
+  }, [initialPage, page, sort, year, search, tag])
 
   const description = profile?.homeDescription ?? profile?.headline
   const years = result?.years ?? []

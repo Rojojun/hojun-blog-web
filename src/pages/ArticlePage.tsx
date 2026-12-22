@@ -8,8 +8,8 @@ import { PostDate } from '../components/posts/RecentPosts'
 import { PostReplies } from '../components/posts/PostReplies'
 import type { PostDetail } from '../model/Posts'
 
-export function ArticlePage({ slug }: { slug: string }) {
-  const [post, setPost] = useState<PostDetail>()
+export function ArticlePage({ slug, initialPost }: { slug: string; initialPost?: PostDetail }) {
+  const [post, setPost] = useState<PostDetail | undefined>(initialPost)
   usePageTitle(post?.title)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -17,6 +17,7 @@ export function ArticlePage({ slug }: { slug: string }) {
   const [showReplies, setShowReplies] = useState(false)
 
   useEffect(() => {
+    if (initialPost) return
     const controller = new AbortController()
     getPost(slug, controller.signal).then(setPost).catch((failure: unknown) => {
       if (controller.signal.aborted) return
@@ -24,7 +25,7 @@ export function ArticlePage({ slug }: { slug: string }) {
         ? '글을 찾을 수 없습니다.' : '글을 불러오지 못했습니다.')
     })
     return () => controller.abort()
-  }, [slug])
+  }, [slug, initialPost])
 
   const updateReplyCount = useCallback((responseCount: number) => {
     setPost((previous) => previous && { ...previous, responseCount })

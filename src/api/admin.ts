@@ -11,7 +11,7 @@ function session(): Tokens | null {
 }
 
 export function signedIn() {
-  return Boolean(session()?.accessToken)
+  return typeof window !== 'undefined' && Boolean(session()?.accessToken)
 }
 
 export function onExpired(callback: () => void) {

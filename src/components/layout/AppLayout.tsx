@@ -5,10 +5,11 @@ import type { Profile } from '../../model/Posts'
 import { defaultSiteName, ProfileContext } from './profile'
 import { SiteHeader } from './SiteHeader'
 
-export default function AppLayout({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<Profile | null>()
+export default function AppLayout({ children, path, initialProfile }: { children: ReactNode; path: string; initialProfile?: Profile | null }) {
+  const [profile, setProfile] = useState<Profile | null | undefined>(initialProfile)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
+    if (initialProfile !== undefined) return
     const controller = new AbortController()
     getProfile(controller.signal).then(setProfile).catch((error: unknown) => {
       if (controller.signal.aborted) return
@@ -16,7 +17,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       else setFailed(true)
     })
     return () => controller.abort()
-  }, [])
+  }, [initialProfile])
 
   useEffect(() => {
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
@@ -29,7 +30,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <ProfileContext.Provider value={{ profile, failed, setProfile }}>
       <a className="skip-link" href="#main">본문으로</a>
-      <SiteHeader />
+      <SiteHeader path={path} />
       {children}
       <footer className="site-footer">
         <div className="container footer-inner">

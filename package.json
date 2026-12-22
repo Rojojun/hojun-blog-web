@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --ssr src/render.tsx --outDir dist-ssr",
+    "test:seo": "npm run build && node --test seo.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

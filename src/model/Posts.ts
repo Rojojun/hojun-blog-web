@@ -13,6 +13,7 @@ export type PostSummary = {
 export type PostDetail = PostSummary & {
   content: string
   contentFormat: string
+  indexable: boolean
   viewCount: number
   updatedAt: string
 }

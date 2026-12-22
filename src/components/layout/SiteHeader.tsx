@@ -7,9 +7,9 @@ async function signOut() {
   location.replace('/')
 }
 
-export function SiteHeader() {
+export function SiteHeader({ path }: { path: string }) {
   const admin = signedIn()
-  const about = window.location.pathname === '/about'
+  const about = path === '/about'
 
   return (
     <header className={admin ? 'site-header logged-in' : 'site-header'}>

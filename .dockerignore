@@ -9,3 +9,6 @@
 !public/**
 !src/
 !src/**
+
+!server.mjs
+!start.sh
