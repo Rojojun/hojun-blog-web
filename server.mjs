@@ -18,11 +18,9 @@ const template = readFileSync(new URL('./dist/index.html', import.meta.url), 'ut
 const origin = new URL(process.env.BLOG_SITE_URL || 'https://blog.me-rojojun.dev').origin
 const gaId = process.env.BLOG_GA_ID || ''
 if (gaId && !/^G-[A-Z0-9]+$/.test(gaId)) throw new Error('BLOG_GA_ID must look like G-XXXXXXXXXX')
-// 관리자 화면에는 분석 태그를 넣지 않는다.
+// 웹 앱은 이 태그가 있고 방문자가 동의한 경우에만 GA4를 불러온다. 관리자 화면에는 넣지 않는다.
 const publicTemplate = !gaId ? template : template.replace('</head>', () =>
-  '<script async src="https://www.googletagmanager.com/gtag/js?id=' + gaId + '"></script>\n'
-  + '    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}'
-  + "gtag('js',new Date());gtag('config','" + gaId + "')</script>\n    </head>")
+  '<meta name="ga-measurement-id" content="' + gaId + '" />\n    </head>')
 const api = process.env.BLOG_API_ORIGIN || 'http://blog-server:8080'
 
 function escapeXml(value) {
@@ -84,9 +82,9 @@ export const server = createServer(async (req, res) => {
     if (path === '/rss.xml') return send(200, await rss(), 'application/rss+xml', true)
     if (/^\/admin(\/|$)/.test(path)) return send(200, template)
     const match = /^\/posts\/([^/]+)$/.exec(path)
-    if (!match && path !== '/' && path !== '/about') return send(404, template)
+    if (!match && path !== '/' && path !== '/about' && path !== '/cookies') return send(404, template)
     const data = {}
-    let indexable = true
+    let indexable = path !== '/cookies'
     if (match) {
       const slug = decodeURIComponent(match[1])
       if (!/^[\p{L}\p{N}-]+$/u.test(slug)) return send(404, template)

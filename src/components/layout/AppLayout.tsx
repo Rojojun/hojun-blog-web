@@ -3,6 +3,7 @@ import { ApiError, mediaUrl } from '../../api/client'
 import { getProfile } from '../../api/posts'
 import type { Profile } from '../../model/Posts'
 import { defaultSiteName, ProfileContext } from './profile'
+import { CookieBanner } from './CookieBanner'
 import { SiteHeader } from './SiteHeader'
 
 export default function AppLayout({ children, path, initialProfile }: { children: ReactNode; path: string; initialProfile?: Profile | null }) {
@@ -35,9 +36,13 @@ export default function AppLayout({ children, path, initialProfile }: { children
       <footer className="site-footer">
         <div className="container footer-inner">
           <a className="footer-name" href="/">{profile?.siteName || defaultSiteName}</a>
-          <a href="#main">맨 위로 <span aria-hidden="true">↑</span></a>
+          <div className="footer-links">
+            <a href="/cookies">쿠키 안내</a>
+            <a href="#main">맨 위로 <span aria-hidden="true">↑</span></a>
+          </div>
         </div>
       </footer>
+      <CookieBanner />
     </ProfileContext.Provider>
   )
 }
