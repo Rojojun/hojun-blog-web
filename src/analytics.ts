@@ -6,6 +6,8 @@ const key = 'analytics-consent'
 const listeners = new Set<() => void>()
 // 저장소를 쓸 수 없는 브라우저에서는 현재 페이지에서만 선택을 유지한다.
 let fallback: Consent | null = null
+// 추가한 CSP는 제거해도 풀리지 않으므로 이 페이지에서는 다시 수집하지 않는다.
+let blocked = false
 
 function parse(value: string | null): Consent | null {
   return value === 'granted' || value === 'denied' ? value : null
@@ -33,12 +35,26 @@ function clearAnalyticsCookies() {
   }
 }
 
+// 철회 전에 쌓인 이벤트를 gtag.js가 페이지를 떠날 때 보내지 못하게 외부 전송을 막는다.
+// ga-disable과 동의 모드 갱신은 이미 대기 중인 이벤트를 취소하지 않는다.
+function blockPendingEvents() {
+  const policy = document.createElement('meta')
+  policy.httpEquiv = 'Content-Security-Policy'
+  policy.content = "connect-src 'self'"
+  document.head.append(policy)
+  blocked = true
+}
+
 function applyConsent() {
   const id = measurementId()
-  const granted = readConsent() === 'granted'
+  const granted = readConsent() === 'granted' && !blocked
   if (id) (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = !granted
-  if (!granted) return clearAnalyticsCookies()
-  if (!id || document.getElementById('ga-script')) return
+  const loaded = document.getElementById('ga-script') !== null
+  if (!granted) {
+    if (loaded && !blocked) blockPendingEvents()
+    return clearAnalyticsCookies()
+  }
+  if (!id || loaded) return
 
   const target = window as unknown as { dataLayer?: unknown[] }
   const dataLayer = target.dataLayer ??= []
@@ -48,6 +64,9 @@ function applyConsent() {
     // eslint-disable-next-line prefer-rest-params
     dataLayer.push(arguments)
   }
+  gtag('consent', 'default', {
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted',
+  })
   gtag('js', new Date())
   gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false })
   const script = document.createElement('script')
@@ -78,6 +97,8 @@ export function saveConsent(consent: Consent) {
     // fallback에 남긴 선택을 사용한다.
   }
   refresh()
+  // 같은 페이지에서 철회한 뒤 다시 동의하면 차단을 풀기 위해 새로 불러온다.
+  if (consent === 'granted' && blocked) location.reload()
 }
 
 function subscribe(listener: () => void) {
