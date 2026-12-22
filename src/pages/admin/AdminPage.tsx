@@ -84,7 +84,7 @@ function PostManager() {
         </div>
         <div className="tools">
           {post.slug && <a href={'/posts/' + encodeURIComponent(post.slug)}>보기 ↗</a>}
-          <a href={edit}>{post.status === 'DRAFT' ? '발행 설정' : '수정'}</a>
+          <a href={edit}>{post.status === 'DRAFT' ? '이어 쓰기' : '수정'}</a>
           <button className="danger" disabled={busy} onClick={() => void remove(post)}>삭제</button>
         </div>
       </article>
