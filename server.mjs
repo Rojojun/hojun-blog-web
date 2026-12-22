@@ -15,7 +15,14 @@ const template = readFileSync(new URL('./dist/index.html', import.meta.url), 'ut
     '<link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml" />',
     '</head>',
   ].join('\n    '))
-const origin = new URL(process.env.BLOG_SITE_URL || 'https://rojojun.dev').origin
+const origin = new URL(process.env.BLOG_SITE_URL || 'https://blog.me-rojojun.dev').origin
+const gaId = process.env.BLOG_GA_ID || ''
+if (gaId && !/^G-[A-Z0-9]+$/.test(gaId)) throw new Error('BLOG_GA_ID must look like G-XXXXXXXXXX')
+// 관리자 화면에는 분석 태그를 넣지 않는다.
+const publicTemplate = !gaId ? template : template.replace('</head>', () =>
+  '<script async src="https://www.googletagmanager.com/gtag/js?id=' + gaId + '"></script>\n'
+  + '    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}'
+  + "gtag('js',new Date());gtag('config','" + gaId + "')</script>\n    </head>")
 const api = process.env.BLOG_API_ORIGIN || 'http://blog-server:8080'
 
 function escapeXml(value) {
@@ -88,14 +95,14 @@ export const server = createServer(async (req, res) => {
       indexable = data.post.indexable === true
     } else if (path === '/') {
       const params = url.searchParams
-      if (['q', 'tag', 'year', 'sort', 'view'].some(key => params.has(key))) return send(200, template)
+      if (['q', 'tag', 'year', 'sort', 'view'].some(key => params.has(key))) return send(200, publicTemplate)
       const page = Number(params.get('page'))
       if (!Number.isInteger(page) || page < 0 || page > 2147483647) return send(404, template)
       data.page = await read('/posts?size=10&page=' + page)
       if (page && !data.page.content.length) return send(404, template)
     }
     data.profile = await read('/profile')
-    send(200, render(template, url, data), 'text/html', indexable)
+    send(200, render(publicTemplate, url, data), 'text/html', indexable)
   } catch (error) {
     if (error instanceof URIError) return send(404, template)
     console.error(error)

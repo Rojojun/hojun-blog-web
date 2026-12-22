@@ -38,6 +38,7 @@ test('공개 페이지의 첫 HTTP 응답과 검색 범위', async t => {
   process.env.BLOG_GOOGLE_VERIFICATION = 'google-token'
   process.env.BLOG_NAVER_VERIFICATION = 'naver-token'
   process.env.BLOG_BING_VERIFICATION = ''
+  process.env.BLOG_GA_ID = 'G-TEST123'
   const { server } = await import('./server.mjs')
   const base = await listen(server, t)
   const get = path => fetch(base + path)
@@ -70,6 +71,10 @@ test('공개 페이지의 첫 HTTP 응답과 검색 범위', async t => {
   assert.ok(xml.includes('/posts/' + slug))
   assert.ok(xml.includes('/posts/older'))
   assert.ok(!xml.includes('/posts/link'))
+  for (const path of ['/', '/about', '/?q=hello']) {
+    assert.ok((await (await get(path)).text()).includes("gtag('config','G-TEST123')"))
+  }
+  assert.ok(!(await (await get('/admin/write')).text()).includes('googletagmanager'))
   const feed = await get('/rss.xml')
   assert.match(feed.headers.get('content-type'), /application\/rss\+xml/)
   const rss = await feed.text()
