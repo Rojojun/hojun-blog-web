@@ -53,7 +53,7 @@ export function ArticlePage({ slug, initialPost }: { slug: string; initialPost?:
         <article>
           {signedIn() && <div className="tools author-tools">
             <a href={`/admin/posts/${post.id}/edit`}>글 수정</a>
-            <button type="button" onClick={() => void deletePost(post).then(deleted => {
+            <button type="button" className="danger" onClick={() => void deletePost(post).then(deleted => {
               if (deleted) location.replace('/admin/posts')
             }).catch(e => window.alert(message(e)))}>삭제</button>
           </div>}
