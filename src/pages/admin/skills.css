@@ -3,14 +3,14 @@
 .skill-admin .skill-grid button.add-skill { border: 1px dashed #bbcaed; color: var(--blue); border-radius: 10px; padding: 12px; }
 .skill-roster { max-height: 75vh; overflow: auto; }
 .skill-admin .skill-roster button:not(.primary-button) {
-  display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 12px;
-  border-radius: 9px; overflow-wrap: anywhere;
+  display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 9px 12px;
+  border-color: transparent; border-radius: 9px; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere;
 }
 .skill-roster i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .skill-roster small { margin-left: auto; white-space: nowrap; }
 .skill-admin .skill-roster button[aria-pressed=true]:not(.primary-button) { background: var(--blue-tint); color: var(--blue); }
 .skill-actions { justify-content: space-between; }
-.skill-actions label { display: flex; margin-right: auto; align-items: center; }
+.skill-admin .skill-actions label { display: flex; margin-right: auto; align-items: center; }
 .skill-admin .skill-actions input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--blue); }
 .skill-style, .skill-identity, .skill-options, .stat-editor { display: grid; gap: 14px; align-items: center; }
 .skill-style { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -19,14 +19,14 @@
   background: radial-gradient(ellipse at 50% 85%, #bcdb9e 0, #e5f3db 34%, #e6f5ff 85%); border-radius: 16px;
 }
 .skill-preview canvas { width: min(73%, 240px); aspect-ratio: 1; }
-.skill-admin .skill-preview button:not(.primary-button) { border-radius: 50%; background: #ffffffcf; width: 30px; height: 30px; }
+.skill-admin .skill-preview button:not(.primary-button) { border-color: transparent; border-radius: 50%; padding: 0; width: 36px; height: 36px; font-size: 1.25rem; }
 .skill-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .skill-identity { grid-template-columns: 1.2fr 1fr .8fr; }
 .skill-admin .skill-form input[type=color] { height: 49px; padding: 5px; cursor: pointer; }
-.stat-editor { grid-template-columns: 1fr 1.2fr 46px 22px; gap: 10px; }
+.stat-editor { grid-template-columns: 1fr 1.2fr 46px 36px; gap: 10px; }
 .skill-admin .stat-editor input[type=range] { padding: 0; accent-color: var(--blue); cursor: pointer; }
 .stat-editor output { text-align: right; font-size: .87rem; color: var(--blue); font-variant-numeric: tabular-nums; }
-.skill-admin .stat-editor button:not(.primary-button) { font-size: 1.25rem; }
+.skill-admin .stat-editor button:not(.primary-button) { padding: 0; border-color: transparent; font-size: 1.25rem; }
 @media (max-width: 900px) {
   .skill-grid { grid-template-columns: minmax(0, 1fr); }
   .skill-roster { display: flex; }
@@ -36,7 +36,7 @@
   .skill-style { grid-template-columns: minmax(0, 1fr); }
   .skill-identity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skill-identity label:first-child { grid-column: 1 / -1; }
-  .stat-editor { grid-template-columns: 1fr 45px 24px; gap: 4px; }
+  .stat-editor { grid-template-columns: 1fr 45px 36px; gap: 4px; }
   .stat-editor input:first-child { grid-column: 1 / -1; }
   .admin-nav { gap: 16px; }
 }

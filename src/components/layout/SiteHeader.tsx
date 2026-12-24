@@ -16,7 +16,7 @@ export function SiteHeader({ path }: { path: string }) {
       <div className="container header-inner">
         <SiteLogo />
         <nav aria-label="주요 메뉴">
-          <a href="/" aria-current={about ? undefined : 'page'}>글</a>
+          <a href="/" aria-current={about || path.startsWith('/admin') ? undefined : 'page'}>글</a>
           <a href="/about" aria-current={about ? 'page' : undefined}>소개</a>
           {admin ? <>
             <a href="/admin/write">글쓰기</a>

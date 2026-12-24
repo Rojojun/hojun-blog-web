@@ -7,15 +7,24 @@
 .admin-nav a { color: var(--muted); padding-bottom: 14px; font-size: .94rem; font-weight: 640; border-bottom: 2px solid transparent; }
 .admin-nav [aria-current] { color: var(--blue); border-color: currentColor; }
 .admin-row { justify-content: space-between; margin-bottom: 24px; }
-.tools, .admin button, .admin .upload { font-size: .87rem; font-weight: 620; }
-.logged-in button, .tools button:not(.primary-button), .admin button:not(.primary-button) {
-  padding: 5px 0; color: var(--muted); border: 0; background: transparent; font-weight: 620; font-size: .86rem;
+.tools { gap: 8px; }
+.logged-in button { padding: 5px 0; border: 0; background: transparent; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.logged-in button:hover, .post-row h2 a:hover { color: var(--blue); }
+/* 보조 버튼: 글 화면의 박수·댓글 버튼과 같은 테두리 모양을 쓴다. */
+.tools > a:not(.primary-button), .tools > button:not(.primary-button), .admin button:not(.primary-button), .admin .upload {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 12px;
+  border: 1px solid #d8dfed; border-radius: 8px; background: var(--paper); color: var(--ink);
+  font-size: .86rem; font-weight: 620; line-height: 1.4; white-space: nowrap; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
 }
-.tools a:not(.primary-button), .tools button:not(.primary-button) { color: var(--muted); }
-.tools a:not(.primary-button):hover, .admin button:not(.primary-button):hover, .logged-in button:hover, .post-row h2 a:hover { color: var(--blue); }
-.tools button.danger:hover { color: #b42634; }
+.tools > a:not(.primary-button):hover, .tools > button:not(.primary-button):enabled:hover,
+.admin button:not(.primary-button):enabled:hover, .admin .upload:hover { border-color: #aac0f9; background: var(--blue-tint); color: var(--blue); }
+.admin button:disabled, .tools > button:disabled { cursor: not-allowed; }
+.tools > button.danger:not(.primary-button) { color: #b42634; }
+.tools > button.danger:not(.primary-button):enabled:hover { border-color: #eeb6bd; background: #fff1ef; color: #b42634; }
+.save-state { margin-right: 6px; font-variant-numeric: tabular-nums; }
 .author-tools { justify-content: end; }
-.admin .primary-button { border: 0; justify-content: center; }
+.admin .primary-button { min-height: 36px; padding-block: 7px; justify-content: center; }
 .admin fieldset { border: 0; min-width: 0; padding: 0; margin: 0; }
 .admin .panel {
   min-width: 0; padding: clamp(18px, 3vw, 30px); display: flex; flex-direction: column; gap: 20px;
@@ -39,9 +48,11 @@
 .admin p[role=alert] { color: #ac263c; background: #fff1ef; }
 .filters { gap: 5px; margin-bottom: 16px; }
 .filters a, .badge, .admin .tags button:not(.primary-button) { border-radius: 20px; padding: 7px 13px; font-size: .86rem; font-weight: 620; color: var(--muted); }
+.admin .tags button:not(.primary-button) { min-height: 30px; padding: 4px 12px; border-color: transparent; }
 .filters a:hover, .badge.PUBLISHED, .admin .tags button:not(.primary-button) { background: var(--blue-tint); color: var(--blue); }
 .filters [aria-current] { background: var(--ink); color: white; }
 .badge { background: #edf0f5; padding: 4px 9px; font-size: .74rem; }
+.post-meta .badge.DRAFT { color: var(--muted); }
 .badge.UNLISTED { background: #fff2dc; color: #81511b; }
 .post-row { padding-block: 23px; border-top: 1px solid var(--line); margin: 0; }
 .post-row h2 { margin-top: 9px; }
@@ -49,16 +60,19 @@
 .empty { text-align: center; }
 .editor-grid, .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
 .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.add-link { align-self: flex-start; }
 .link-row { gap: 8px; display: grid; grid-template-columns: 1fr 2fr auto; }
 .admin .writing { gap: 12px; }
 .admin .writing :is(input:not([type=file]), textarea) { border: 0; padding: 4px; border-radius: 3px; }
 .admin .writing .write-title:not([type=file]) { font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 770; letter-spacing: -.045em; }
 .admin .writing textarea { line-height: 1.85; }
-.writing .toolbar { padding: 10px 4px; border-block: 1px solid var(--line); }
+.writing .toolbar { gap: 4px; padding-block: 8px; border-block: 1px solid var(--line); }
+.admin .toolbar button:not(.primary-button), .admin .toolbar .upload { min-width: 36px; padding-inline: 10px; border-color: transparent; background: transparent; color: var(--muted); }
+.admin .toolbar button[aria-pressed=true]:not(.primary-button) { background: var(--blue-tint); color: var(--blue); }
 .writing .preview-toggle { margin-left: auto; }
 .writing .prose { margin: 0; min-height: 360px; }
-.admin .upload { display: inline-flex; padding-block: 5px; cursor: pointer; color: var(--blue); }
 .upload:focus-within { outline: 2px solid var(--blue); outline-offset: 3px; }
+.image-field > .tools { margin-top: 8px; }
 .image-field img { max-height: 160px; border-radius: 10px; margin-block: 12px; }
 .settings-grid .panel:last-child .image-field img { width: 88px; height: 88px; object-fit: cover; border-radius: 50%; }
 .tags { gap: 6px; margin-top: 10px; }
@@ -73,7 +87,10 @@
 }
 @media (max-width: 560px) {
   .logged-in .header-inner nav { width: 100%; }
-  .admin .primary-button { padding: 10px 12px; }
+  .admin .primary-button { padding-inline: 12px; }
+  .save-state { flex-basis: 100%; }
+  .writing .toolbar { gap: 0; }
+  .admin .toolbar button:not(.primary-button), .admin .toolbar .upload { min-width: 32px; padding-inline: 7px; }
   .admin-row { gap: 10px; }
   .filters a { padding-inline: 10px; }
 }

@@ -65,7 +65,7 @@ function SettingsForm({ profile }: { profile: Profile | null }) {
           <input aria-label={`링크 ${i + 1} 주소`} type="url" value={url} placeholder="https://" required onChange={e => setLinks(links.map((link, n) => n === i ? [name, e.target.value] : link))} />
           <button type="button" onClick={() => { setLinks(links.filter((_, n) => n !== i)); setSaved(false) }}>삭제</button>
         </div>)}
-        <button type="button" onClick={() => { setLinks([...links, ['', '']]); setSaved(false) }}>＋ 링크 추가</button>
+        <button type="button" className="add-link" onClick={() => { setLinks([...links, ['', '']]); setSaved(false) }}>＋ 링크 추가</button>
       </section>
       <section className="panel">
         <h2>프로필</h2>
